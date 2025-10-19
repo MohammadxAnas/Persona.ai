@@ -32,3 +32,31 @@ export async function DELETE(req) {
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }
+
+export async function POST(req) {
+  try {
+    const session = await validateSession(req);
+    if (session.status !== 200) {
+      return Response.json({ message: session.message, success: false }, { status: session.status });
+    }
+
+    const { searchParams } = new URL(req.url);
+    const SessionId = searchParams.get("sesId");
+    const title = searchParams.get("title");
+
+    if (!SessionId) {
+      return NextResponse.json({ error: "Session ID is required" }, { status: 400 });
+    }
+
+    await prisma.chatSession.update({
+      where: {id: SessionId},
+      data: {title: title}
+    })
+
+    return NextResponse.json({ status: 200 });
+
+  } catch (err) {
+    console.error("Error renaming session:", err);
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+  }
+}

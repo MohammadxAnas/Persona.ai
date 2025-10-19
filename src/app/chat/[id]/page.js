@@ -30,7 +30,7 @@ import {
   AvatarImage,
 } from "@/components/ui/avatar"
 
-import { Trash2, Phone, MoreHorizontal, Share, ChevronsLeft, User2, LogOut, PlayIcon, ChevronsUpDown, Mic, Plus, Ellipsis, Eye, ChevronRight, RotateCcw, UserPen, UserPlus} from "lucide-react";
+import { Trash2, Phone, MoreHorizontal, Share, ChevronsLeft, User2, LogOut, PlayIcon, ChevronsUpDown, Mic, Plus, Ellipsis, Eye, ChevronRight, RotateCcw, UserPen, UserPlus, Pencil} from "lucide-react";
 
 const App = () => {
 
@@ -74,8 +74,9 @@ const App = () => {
 
   const [progress, setProgress] = useState(0);
   const [loading, setLoading] = useState(true);
-
-
+  
+  const [Title, setTitle] = useState({title: ""});
+  const [isEditing, setIsEditing] = useState(false);
 
   const recentBot = async () => {
   
@@ -603,6 +604,44 @@ const handleSetPersona = (name,desc) => {
     }
   }
 
+     const handleDoubleClick = () => {
+        setIsEditing(true);
+     };
+
+    const renameSession = async (sesId,title) => {
+    try {
+      const token = localStorage.getItem("token");
+      if (!token) throw new Error("No token found");
+  
+      const response = await fetch(`${baseURL}/api/delsession?sesId=${sesId}&title=${title}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      if (response.status === 401) {
+        handleUnauthorized();
+        return;
+      }
+  
+      const data = await response.json();
+  
+      if (response.ok) {
+        toast.success("success!");
+        setSessions((prevSessions) => prevSessions.filter((s) => s.id !== sesId));
+      
+      } else {
+        throw new Error(data.error || "Failed to change");
+      }
+    } catch (err) {
+      console.error("Error renaming :", err.message);
+      toast.error(err.message || "Something went wrong");
+    }
+  }
+
+
   const handleLogout = async () => {
     startLoading();
       try {
@@ -841,24 +880,35 @@ const handleSetPersona = (name,desc) => {
     {/* Session List */}
     <div className="overflow-y-auto pr-1 flex-1">
     <ul className="space-y-2 ">
-  {sessions.map((ses, index) => {
-    const isActive = sessionId === ses.id;
-    return (
-      <li
-        key={ses.id || index}
-        className={`group flex justify-between items-center px-3 py-2 rounded-lg cursor-pointer transition-colors duration-200 text-sm
-          ${
-            isActive
-              ? "bg-gray-100 text-indigo-900"
-              : "text-gray-700 hover:bg-gray-100"
-          }`}
-        onClick={() => {
-          setSessionId(ses.id);
-          fetchChatHistory();
-        }}
-      >
-        <span className="truncate">{ses.title || `Session ${index + 1}`}</span>
+    {sessions.map((ses, index) => {
+      const isActive = sessionId === ses.id;
+      return (
+        <li
+          key={ses.id || index}
+          className={`group flex justify-between items-center px-3 py-2 rounded-lg cursor-pointer transition-colors duration-200 text-sm
+            ${
+              isActive
+                ? "bg-gray-100 text-indigo-900"
+                : "text-gray-700 hover:bg-gray-100"
+            }`}
+          onClick={() => {
+            setSessionId(ses.id);
+            fetchChatHistory();
+          }}
+          onDoubleClick={handleDoubleClick}
+        >
+        {isEditing?(
+          <input
+           value={`Session ${index + 1}`}
+           onChange={(e) => setTitle(e.target.value)}
+           autoFocus
+           className="bg-transparent border-b border-indigo-400 focus:outline-none w-full"
+           />
+        ) : ( 
+           <span className="truncate">{ses.title || `Session ${index + 1}`}</span>
 
+        )}
+      
         <span className="flex items-center ml-2">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -883,6 +933,15 @@ const handleSetPersona = (name,desc) => {
               <DropdownMenuItem>
                 <Share className="mr-2" />
                 <span>Share</span>
+              </DropdownMenuItem>
+               <DropdownMenuItem
+                onClick={(e) => {
+                    e.stopPropagation();
+                    renameSession(ses.id);
+                  }}
+               >
+                <Pencil className="mr-2" />
+                <span>Rename</span>
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

@@ -64,6 +64,7 @@ generator client {
  
 model ChatSession {
   id            String        @id @default(auto()) @map("_id") @db.ObjectId
+  title         String?
   userId        String        @db.ObjectId
   aiCharacterId String?       @db.ObjectId
   dftCharacterId String?      @db.ObjectId
