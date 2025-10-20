@@ -75,8 +75,8 @@ const App = () => {
   const [progress, setProgress] = useState(0);
   const [loading, setLoading] = useState(true);
   
-  const [Title, setTitle] = useState({title: ""});
-  const [isEditing, setIsEditing] = useState(false);
+  const [Title, setTitle] = useState("");
+  const [editingSessionId, setEditingSessionId] = useState(null);
 
   const recentBot = async () => {
   
@@ -604,9 +604,20 @@ const handleSetPersona = (name,desc) => {
     }
   }
 
-     const handleDoubleClick = () => {
-        setIsEditing(true);
+     const handleRename = (ses) => {
+        setEditingSessionId(ses.id);
      };
+
+     const handleBlur = () => {
+        setEditingSessionId(null);
+        setTitle("");
+     } 
+
+     const handleKeyDown = (e) => {
+        if (e.key === "Enter") {
+          e.target.blur();
+        }
+      };
 
     const renameSession = async (sesId,title) => {
     try {
@@ -882,6 +893,7 @@ const handleSetPersona = (name,desc) => {
     <ul className="space-y-2 ">
     {sessions.map((ses, index) => {
       const isActive = sessionId === ses.id;
+      const isEditing = editingSessionId === ses.id;
       return (
         <li
           key={ses.id || index}
@@ -892,15 +904,19 @@ const handleSetPersona = (name,desc) => {
                 : "text-gray-700 hover:bg-gray-100"
             }`}
           onClick={() => {
+            if(!isEditing){
             setSessionId(ses.id);
             fetchChatHistory();
+            }
           }}
-          onDoubleClick={handleDoubleClick}
         >
         {isEditing?(
           <input
-           value={`Session ${index + 1}`}
+           type="text"
+           value={Title}
            onChange={(e) => setTitle(e.target.value)}
+           onKeyDown={handleKeyDown}
+           onBlur={handleBlur}
            autoFocus
            className="bg-transparent border-b border-indigo-400 focus:outline-none w-full"
            />
@@ -916,7 +932,7 @@ const handleSetPersona = (name,desc) => {
               className="opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity"
               onClick={(e) => e.stopPropagation()}
             >
-              <MoreHorizontal className="w-5 h-5 text-gray-500" />
+              <MoreHorizontal className="w-5 h-5 text-gray-500 outline-none" />
             </button>
 
             </DropdownMenuTrigger>
@@ -937,7 +953,7 @@ const handleSetPersona = (name,desc) => {
                <DropdownMenuItem
                 onClick={(e) => {
                     e.stopPropagation();
-                    renameSession(ses.id);
+                    handleRename(ses);
                   }}
                >
                 <Pencil className="mr-2" />
