@@ -360,6 +360,10 @@ const handleSetPersona = (name,desc) => {
     console.log("persona",currPersona);
     console.log("personas",Personas);
   }, [bot, sessionId, sessions,currPersona,Personas]);
+
+  useEffect(() => {
+    console.log("title",Title);
+  }, [Title]);
   
   useEffect(() => {
     if (bottomRef.current) {
@@ -608,14 +612,13 @@ const handleSetPersona = (name,desc) => {
         setEditingSessionId(ses.id);
      };
 
-     const handleBlur = () => {
-        setEditingSessionId(null);
-        setTitle("");
+     const handleBlur = (ses) => {
+        
      } 
 
      const handleKeyDown = (e) => {
         if (e.key === "Enter") {
-          e.target.blur();
+          renameSession(editingSessionId,Title);
         }
       };
 
@@ -641,6 +644,8 @@ const handleSetPersona = (name,desc) => {
   
       if (response.ok) {
         toast.success("success!");
+        setTitle("");
+        setEditingSessionId(null);
         setSessions((prevSessions) => prevSessions.filter((s) => s.id !== sesId));
       
       } else {
@@ -916,7 +921,6 @@ const handleSetPersona = (name,desc) => {
            value={Title}
            onChange={(e) => setTitle(e.target.value)}
            onKeyDown={handleKeyDown}
-           onBlur={handleBlur}
            autoFocus
            className="bg-transparent border-b border-indigo-400 focus:outline-none w-full"
            />
