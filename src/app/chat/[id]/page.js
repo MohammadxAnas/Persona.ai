@@ -622,6 +622,24 @@ const handleSetPersona = (name,desc) => {
         }
       };
 
+     const fetchSessions = async () => {
+       const token = localStorage.getItem("token");
+       if (!token) throw new Error("No token found");
+
+      const decoded = jwtDecode(token);
+      const userId = decoded._id;
+
+        const response = await fetch(`${baseURL}/api/delsession?userId=${userId}&botId=${id}`, {
+            method: "GET",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
+            },
+          });
+        const data = await response.json();
+        setSessions(data.sessions);
+     }
+
     const renameSession = async (sesId,title) => {
     try {
       const token = localStorage.getItem("token");
@@ -643,10 +661,11 @@ const handleSetPersona = (name,desc) => {
       const data = await response.json();
   
       if (response.ok) {
+        fetchSessions();
+        console.log("->",sessions);
         toast.success("success!");
         setTitle("");
         setEditingSessionId(null);
-        setSessions((prevSessions) => prevSessions.filter((s) => s.id !== sesId));
       
       } else {
         throw new Error(data.error || "Failed to change");
@@ -901,7 +920,7 @@ const handleSetPersona = (name,desc) => {
       const isEditing = editingSessionId === ses.id;
       return (
         <li
-          key={ses.id || index}
+          key={ses.id}
           className={`group flex justify-between items-center px-3 py-2 rounded-lg cursor-pointer transition-colors duration-200 text-sm
             ${
               isActive
