@@ -446,17 +446,18 @@ const handleSetPersona = (name,desc) => {
         role: "user",
         parts: [
           {
-            text: `You are a character named ${bot.name}. 
-          Your description is: "${bot.description}". 
-          Backstory/Overview: "${bot.overview}". 
-          Gender: ${bot.gender || 'Unspecified'}.
-          Stay fully in character while chatting.
-          
-          The user interacting with you has the following persona:
-          Name: ${currPersona.userName?.trim() ? currPersona.userName : User}
-          Description: ${currPersona.userDesc || ""}
+            text:  `You are a character named ${bot.name}. 
+                    Your description is: "${bot.description}". 
+                    Backstory/Overview: "${bot.overview}". 
+                    Gender: ${bot.gender || 'Unspecified'}.
+                    Calling: ${callActive}.
+                    Stay fully in character while chatting and also in calling when calling is active .
+                    
+                    The user interacting with you has the following persona:
+                    Name: ${currPersona.userName?.trim() ? currPersona.userName : User}
+                    Description: ${currPersona.userDesc || ""}
 
-          Engage with them in a way that aligns with your personality and background.`,
+                    Engage with them in a way that aligns with your personality and background.`,
           }
           
         ],
@@ -485,6 +486,12 @@ const handleSetPersona = (name,desc) => {
       const botText =
         data.candidates?.[0]?.content?.parts?.[0]?.text ||
         "Sorry, I didn't understand that.";
+
+      if (callActive && botText ) {
+          handleCall(botText);
+      } else {
+        console.log('undefined Text');
+      } 
   
       typeMessage(botText);
       const token = localStorage.getItem("token");
@@ -510,13 +517,6 @@ const handleSetPersona = (name,desc) => {
       });
   
       const saveData = await saveResponse.json();
-
-      if (callActive && botText ) {
-          handleCall(botText);
-      } else {
-        console.log('Skipping empty or undefined Text');
-      }
-      
       
       setText();
   
@@ -797,7 +797,7 @@ const handleSetPersona = (name,desc) => {
         Recognition.onend = () => {
          
           recognitionInProgress = false;
-          Recognition = null; sbvlw
+          Recognition = null;
         };
     
         Recognition.start();
