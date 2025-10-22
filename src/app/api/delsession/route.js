@@ -76,12 +76,12 @@ export async function GET(req) {
       return NextResponse.json({ error: "Session ID is required" }, { status: 400 });
     }
 
-    let bot = await prisma.aICharacter.findUnique({ where: { botId } });
+    let bot = await prisma.aICharacter.findUnique({ where: { id: botId } });
     let isDFT = false;
 
   
     if (!bot) {
-      bot = await prisma.dFTcharacter.findUnique({ where: { botId } });
+      bot = await prisma.dFTcharacter.findUnique({ where: { id: botId } });
       isDFT = true;
     }
 

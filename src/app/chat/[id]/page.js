@@ -612,8 +612,9 @@ const handleSetPersona = (name,desc) => {
         setEditingSessionId(ses.id);
      };
 
-     const handleBlur = (ses) => {
-        
+     const handleBlur = () => {
+      setEditingSessionId(null);
+      setTitle("");
      } 
 
      const handleKeyDown = (e) => {
@@ -637,7 +638,11 @@ const handleSetPersona = (name,desc) => {
             },
           });
         const data = await response.json();
-        setSessions(data.sessions);
+        console.log(data.sessions);
+        
+        if(response.ok){
+         setSessions(data.sessions);
+        }
      }
 
     const renameSession = async (sesId,title) => {
@@ -940,6 +945,7 @@ const handleSetPersona = (name,desc) => {
            value={Title}
            onChange={(e) => setTitle(e.target.value)}
            onKeyDown={handleKeyDown}
+           onBlur={handleBlur}
            autoFocus
            className="bg-transparent border-b border-indigo-400 focus:outline-none w-full"
            />
