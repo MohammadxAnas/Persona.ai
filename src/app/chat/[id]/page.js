@@ -923,6 +923,7 @@ const handleSetPersona = (name,desc) => {
     {sessions.map((ses, index) => {
       const isActive = sessionId === ses.id;
       const isEditing = editingSessionId === ses.id;
+      const displayNumber = [...sessions].length - index;
       return (
         <li
           key={ses.id}
@@ -950,7 +951,7 @@ const handleSetPersona = (name,desc) => {
            className="bg-transparent border-b border-indigo-400 focus:outline-none w-full"
            />
         ) : ( 
-           <span className="truncate">{ses.title || `Session ${index + 1}`}</span>
+           <span className="truncate">{ses.title || `Session ${displayNumber}`}</span>
 
         )}
       
