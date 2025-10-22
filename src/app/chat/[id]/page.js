@@ -719,6 +719,31 @@ const handleSetPersona = (name,desc) => {
       }
     };
 
+async function playStreamedTTS(text) {
+
+  const audio = new Audio();
+  const response = await fetch(`${baseURL}/api/speak`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text }),
+  });
+
+
+  const contentType = response.headers.get("Content-Type");
+  if (!contentType || !contentType.includes("audio")) {
+    const textRes = await response.text();
+    console.error("TTS response not audio:", textRes);
+    return;
+  }
+
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  audio.src = url;
+  audio.play();
+}
+
+
+
     const handleCall = async (txt) => {
       try {
         await handlePlay(txt);
@@ -755,7 +780,7 @@ const handleSetPersona = (name,desc) => {
             speech.voice = selectedVoice;
           }
     
-          speech.lang = 'en-GB';
+          speech.lang = 'hi-IN';
           speech.onend = () => {
            
             resolve();  
