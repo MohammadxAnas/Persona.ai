@@ -30,7 +30,7 @@ import {
   AvatarImage,
 } from "@/components/ui/avatar"
 
-import { Trash2, Phone, MoreHorizontal, Share, ChevronsLeft, User2, LogOut, PlayIcon, ChevronsUpDown, Mic, Plus, Ellipsis, Eye, ChevronRight, RotateCcw, UserPen, UserPlus, Pencil} from "lucide-react";
+import { Trash2, Phone, MoreHorizontal, Share, ChevronsLeft, User2, LogOut, PlayIcon, ChevronsUpDown, Mic, Plus, Ellipsis, Eye, ChevronRight, RotateCcw, UserPen, UserPlus, Pencil, PauseIcon} from "lucide-react";
 import { resolve } from "styled-jsx/css";
 
 const App = () => {
@@ -79,6 +79,9 @@ const App = () => {
   const [Title, setTitle] = useState("");
   const [editingSessionId, setEditingSessionId] = useState(null);
   const [callState, setCallState] = useState("idle");
+
+  const [PlayingIndex, setPlayingIndex] = useState(null);
+  const audioRef = useRef(null);
 
   const recentBot = async () => {
   
@@ -721,8 +724,16 @@ const handleSetPersona = (name,desc) => {
       }
     };
 
-async function playTTS(text) {
+let currentAudio = null;     
+
+async function playTTS(text, index) {
   try {
+
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current.currentTime = 0;
+      }
+
     const res = await fetch(`${baseURL}/api/speak`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -737,8 +748,14 @@ async function playTTS(text) {
     const blob = await res.blob();
     const url = URL.createObjectURL(blob);
     const audio = new Audio(url);
-    
+    audioRef.current = audio;
+
+    setPlayingIndex(index);
+
     await new Promise((reject,resolve) => {
+      audio.onpause = () => setPlayingIndex(null);
+      audio.onended = () => setPlayingIndex(null);
+
       audio.onended = resolve;
       audio.onerror = reject;
       setCallState("speaking..");
@@ -748,6 +765,15 @@ async function playTTS(text) {
     console.error("Error playing TTS:", err);
   }
 }
+
+    function stopAudio(){
+    if (audioRef.current) {
+          audioRef.current.pause();
+          audioRef.current.currentTime = 0;
+          audioRef.current = null;
+          setPlayingIndex(null);
+    }
+    }
 
     const handleCall = async (txt) => {
       try {
@@ -777,7 +803,7 @@ async function playTTS(text) {
         const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
         Recognition = new SpeechRecognition();
     
-        Recognition.lang = 'en-US';
+        Recognition.lang = 'en-IN';
         Recognition.interimResults = false;
         Recognition.maxAlternatives = 1;
     
@@ -801,6 +827,10 @@ async function playTTS(text) {
         alert('Your browser does not support Speech Recognition.');
       }
     };
+
+    const startRecognition = () => {
+
+    }
     
     const handlePlay = (text) => {
       return new Promise((resolve, reject) => {
@@ -847,6 +877,7 @@ async function playTTS(text) {
 
     const disableMic = () => {
       setCallActive(false);
+      stopAudio();
       if (Recognition && recognitionInProgress) {
         Recognition.stop(); 
         recognitionInProgress = false;
@@ -1511,7 +1542,6 @@ async function playTTS(text) {
           className="bg-red-600 hover:bg-red-700 text-white"
           onClick={() => {
             disableMic();
-            setCallActive(false);
           }}
         >
           <Phone className="w-5 h-5 rotate-135 mr-2" />
@@ -1560,9 +1590,15 @@ async function playTTS(text) {
                       </Avatar>
                     </div>
                     <div className="group relative p-1 rounded-full cursor-pointer bg-white shadow-md hover:bg-blue-100 hover:shadow-lg transform transition-all duration-300 ease-out hover:scale-110">
-                      <PlayIcon className="w-4 h-4 text-blue-500 group-hover:text-blue-600 transition-colors duration-300" 
-                                onClick={() => playTTS(msg.text)}
+                      {PlayingIndex === index ? (
+                      <PauseIcon className="w-4 h-4 text-blue-500 group-hover:text-blue-600 transition-colors duration-300" 
+                                onClick={() => stopAudio()}
                       />
+                        ) : (
+                      <PlayIcon className="w-4 h-4 text-blue-500 group-hover:text-blue-600 transition-colors duration-300" 
+                                onClick={() => playTTS(msg.text,index)}
+                      />
+                       )}
                     </div>
                     </div>
                     )}
