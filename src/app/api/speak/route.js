@@ -1,35 +1,38 @@
-import { NextResponse } from "next/server";
-
-export const runtime = "edge";
+import textToSpeech from "@google-cloud/text-to-speech"
+import { NextResponse } from "next/server"
 
 export async function POST(req) {
-  const { text, voice = "alloy" } = await req.json();
+  try{
+    const {text, gender, languageCode = "hi-IN" } = await req.json();
 
-  const response = await fetch("https://api.openai.com/v1/audio/speech", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
-      "Content-Type": "application/json",
-      Accept: "audio/mpeg",
-    },
-    body: JSON.stringify({
-      model: "gpt-4o-mini-tts",
-      input: text,
-      voice,
-    }),
-  });
+    let ssmlGender = "NEUTRAL"; 
 
-  if (!response.ok) {
-    const err = await response.text();
-    console.error("OpenAI TTS error:", err);
-    return NextResponse.json({ error: "TTS failed" }, { status: 500 });
+    if (gender?.toLowerCase() === "male") {
+      ssmlGender = "MALE";
+    } else if (gender?.toLowerCase() === "female") {
+      ssmlGender = "FEMALE";
+    }
+
+    const client = new textToSpeech.TextToSpeechClient();
+
+    const request = {
+      input : {text},
+      voice : {languageCode, ssmlGender: ssmlGender},
+      audioConfig : { audioEncoding: "MP3" },
+    };
+    
+    console.log(request);
+    const [response] = await client.synthesizeSpeech(request);
+
+    return new Response(response.audioContent,{
+      headers: {
+        "Content-Type": "audio/mpeg",
+        "Cache-Control": "no-store",
+      },
+    });
+
+  }catch(error){
+    console.error("Google TTS Error:", error);
+    return NextResponse.json({ error: "TTS failed", details: String(error) }, { status: 500 });
   }
-
-  // Pass audio directly through
-  return new Response(response.body, {
-    headers: {
-      "Content-Type": "audio/mpeg",
-      "Cache-Control": "no-store",
-    },
-  });
-}
+} 

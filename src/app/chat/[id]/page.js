@@ -179,12 +179,12 @@ const App = () => {
       const userId = decoded._id;
     
 
-      const response = await fetch(`${ process.env.NEXT_PUBLIC_BASE_URL}/api/personaIn?Id=${id}`, {
-        method: "DELETE",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        }
+  const response = await fetch(`${ process.env.NEXT_PUBLIC_BASE_URL}/api/personaIn?Id=${id}`, {
+      method: "DELETE",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      }
       });
 
       if (response.status === 401) {
@@ -719,34 +719,33 @@ const handleSetPersona = (name,desc) => {
       }
     };
 
-async function playStreamedTTS(text) {
+async function playTTS(text) {
+  try {
+    const res = await fetch(`${baseURL}/api/speak`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text, gender }),
+    });
 
-  const audio = new Audio();
-  const response = await fetch(`${baseURL}/api/speak`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ text }),
-  });
+    if (!res.ok) {
+      console.error("TTS failed:", await res.text());
+      return;
+    }
 
-
-  const contentType = response.headers.get("Content-Type");
-  if (!contentType || !contentType.includes("audio")) {
-    const textRes = await response.text();
-    console.error("TTS response not audio:", textRes);
-    return;
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const audio = new Audio(url);
+    audio.play();
+  } catch (err) {
+    console.error("Error playing TTS:", err);
   }
-
-  const blob = await response.blob();
-  const url = URL.createObjectURL(blob);
-  audio.src = url;
-  audio.play();
 }
 
 
 
     const handleCall = async (txt) => {
       try {
-        await handlePlay(txt);
+        await playTTS(txt);
         if (callActive && !recognitionInProgress) {
           handleCallClick();
         }
@@ -1545,7 +1544,7 @@ async function playStreamedTTS(text) {
                     </div>
                     <div className="group relative p-1 rounded-full cursor-pointer bg-white shadow-md hover:bg-blue-100 hover:shadow-lg transform transition-all duration-300 ease-out hover:scale-110">
                       <PlayIcon className="w-4 h-4 text-blue-500 group-hover:text-blue-600 transition-colors duration-300" 
-                                onClick={() => handlePlay(msg.text)}
+                                onClick={() => playTTS(msg.text)}
                       />
                     </div>
                     </div>

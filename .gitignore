@@ -41,3 +41,4 @@ yarn-error.log*
 next-env.d.ts
 
 seed.js
+google-tts-key.json
