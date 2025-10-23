@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/avatar"
 
 import { Trash2, Phone, MoreHorizontal, Share, ChevronsLeft, User2, LogOut, PlayIcon, ChevronsUpDown, Mic, Plus, Ellipsis, Eye, ChevronRight, RotateCcw, UserPen, UserPlus, Pencil} from "lucide-react";
+import { resolve } from "styled-jsx/css";
 
 const App = () => {
 
@@ -77,6 +78,7 @@ const App = () => {
   
   const [Title, setTitle] = useState("");
   const [editingSessionId, setEditingSessionId] = useState(null);
+  const [callState, setCallState] = useState("idle");
 
   const recentBot = async () => {
   
@@ -735,26 +737,71 @@ async function playTTS(text) {
     const blob = await res.blob();
     const url = URL.createObjectURL(blob);
     const audio = new Audio(url);
-    audio.play();
+    
+    await new Promise((reject,resolve) => {
+      audio.onended = resolve;
+      audio.onerror = reject;
+      setCallState("speaking..");
+      audio.play();
+    });
   } catch (err) {
     console.error("Error playing TTS:", err);
   }
 }
 
-
-
     const handleCall = async (txt) => {
       try {
-        await playTTS(txt);
-        if (callActive && !recognitionInProgress) {
-          handleCallClick();
+          if (recognitionInProgress && Recognition) {
+          Recognition.stop();
+          recognitionInProgress = false;
+          Recognition = null;
         }
+        
+        setCallState("thinking..");
+        await playTTS(txt);
+
+        setTimeout(() => {
+          if (callActive) handleCallClick();
+        }, 300);
       } catch (error) {
         console.error('Error in handleCall:', error);
       }
     };
-    
 
+    let Recognition = null;
+    let recognitionInProgress = false;
+    
+    const handleCallClick = () => {
+      setCallState("listening..");
+      if (typeof window !== 'undefined' && ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)) {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        Recognition = new SpeechRecognition();
+    
+        Recognition.lang = 'en-US';
+        Recognition.interimResults = false;
+        Recognition.maxAlternatives = 1;
+    
+        Recognition.onresult = (event) => {
+          const transcript = event.results[0][0].transcript;
+          if (transcript) {
+            setInput(transcript);
+            setText(transcript);
+          }
+        };
+    
+        Recognition.onend = () => {
+         
+          recognitionInProgress = false;
+          Recognition = null;
+        };
+    
+        Recognition.start();
+        recognitionInProgress = true;
+      } else {
+        alert('Your browser does not support Speech Recognition.');
+      }
+    };
+    
     const handlePlay = (text) => {
       return new Promise((resolve, reject) => {
         if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
@@ -798,42 +845,12 @@ async function playTTS(text) {
       });
     };
 
-    let Recognition = null;
-    let recognitionInProgress = false;
-    
-    const handleCallClick = () => {
-      if (typeof window !== 'undefined' && ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)) {
-        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-        Recognition = new SpeechRecognition();
-    
-        Recognition.lang = 'en-US';
-        Recognition.interimResults = false;
-        Recognition.maxAlternatives = 1;
-    
-        Recognition.onresult = (event) => {
-          const transcript = event.results[0][0].transcript;
-          if (transcript) {
-            setInput(transcript);
-            setText(transcript);
-          }
-        };
-    
-        Recognition.onend = () => {
-         
-          recognitionInProgress = false;
-          Recognition = null;
-        };
-    
-        Recognition.start();
-        recognitionInProgress = true;
-      } else {
-        alert('Your browser does not support Speech Recognition.');
-      }
-    };
-    
     const disableMic = () => {
+      setCallActive(false);
       if (Recognition && recognitionInProgress) {
         Recognition.stop(); 
+        recognitionInProgress = false;
+        Recognition = null;
         console.log("Requested microphone to stop...");
       } else {
         console.log("No active microphone to disable.");
@@ -1476,7 +1493,7 @@ async function playTTS(text) {
 
  
       <h2 className="text-xl font-semibold text-gray-800">{bot.name}</h2>
-      <p className="text-gray-500 text-sm">Connected! Say something to begin.</p>
+      <p className="text-gray-500 text-sm">{callState}</p>
 
       
       <div className="flex justify-center gap-4 mt-4">
