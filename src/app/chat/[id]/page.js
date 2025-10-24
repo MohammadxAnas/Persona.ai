@@ -83,6 +83,11 @@ const App = () => {
   const [PlayingIndex, setPlayingIndex] = useState(null);
   const audioRef = useRef(null);
 
+  const callActiveRef = useRef(callActive);
+  useEffect(() => {
+    callActiveRef.current = callActive;
+  }, [callActive]);
+
   const recentBot = async () => {
   
     try {
@@ -722,72 +727,114 @@ const handleSetPersona = (name,desc) => {
       } catch (error) {
         toast.error("Something went wrong while logging out.");
       }
+    };    
+
+        const handlePlay = (text) => {
+          return new Promise((resolve, reject) => {
+            if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+              const synth = window.speechSynthesis;
+        
+              const speech = new SpeechSynthesisUtterance(text);
+              let selectedVoice = null;
+              const genderNormalized = gender ? gender.toLowerCase() : '';
+        
+              if (genderNormalized === 'male') {
+                selectedVoice = synth.getVoices().find(voice => voice.name === 'Google UK English Male');
+              } else if (genderNormalized === 'female') {
+                selectedVoice = synth.getVoices().find(voice => voice.name === 'Google UK English Female');
+              }
+              
+        
+              if (!selectedVoice) {
+                selectedVoice = synth.getVoices().find(voice => voice.lang.startsWith('en'));
+              }
+        
+              if (selectedVoice) {
+                speech.voice = selectedVoice;
+              }
+        
+              speech.lang = 'hi-IN';
+              speech.onend = () => {
+              
+                resolve();  
+              };
+        
+              speech.onerror = (error) => {
+                console.error('Speech error:', error);
+                reject(error);  
+              };
+        
+              synth.cancel();
+              synth.speak(speech);
+            } else {
+              reject('Speech Synthesis not supported.');
+            }
+          });
     };
 
-let currentAudio = null;     
+    async function playTTS(text, index) {
+      try {
 
-async function playTTS(text, index) {
-  try {
+        stopAudio();
 
-      if (audioRef.current) {
-        audioRef.current.pause();
-        audioRef.current.currentTime = 0;
+        const res = await fetch(`${baseURL}/api/speak`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text, gender }),
+        });
+
+        if (!res.ok) {
+          console.error("TTS failed:", await res.text());
+          return;
+        }
+
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const audio = new Audio(url);
+        audioRef.current = audio;
+
+        setPlayingIndex(index);
+
+        await new Promise((resolve,reject) => {
+          audio.onpause = () => {
+            setPlayingIndex(null);
+            audioRef.current = null;
+            resolve();
+          };
+          audio.onended = () => {
+            setPlayingIndex(null);
+            resolve();
+          };
+
+          audio.onerror = reject;
+          setCallState("speaking..");
+          audio.play();
+        });
+      } catch (err) {
+        console.error("Error playing TTS:", err);
+        setPlayingIndex(null);
       }
-
-    const res = await fetch(`${baseURL}/api/speak`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text, gender }),
-    });
-
-    if (!res.ok) {
-      console.error("TTS failed:", await res.text());
-      return;
     }
-
-    const blob = await res.blob();
-    const url = URL.createObjectURL(blob);
-    const audio = new Audio(url);
-    audioRef.current = audio;
-
-    setPlayingIndex(index);
-
-    await new Promise((reject,resolve) => {
-      audio.onpause = () => setPlayingIndex(null);
-      audio.onended = () => setPlayingIndex(null);
-
-      audio.onended = resolve;
-      audio.onerror = reject;
-      setCallState("speaking..");
-      audio.play();
-    });
-  } catch (err) {
-    console.error("Error playing TTS:", err);
-  }
-}
 
     function stopAudio(){
-    if (audioRef.current) {
-          audioRef.current.pause();
-          audioRef.current.currentTime = 0;
-          audioRef.current = null;
-          setPlayingIndex(null);
-    }
+      if (audioRef.current) {
+            audioRef.current.pause();
+            audioRef.current.currentTime = 0;
+            audioRef.current = null;
+            setPlayingIndex(null);
+      }
     }
 
     const handleCall = async (txt) => {
       try {
-          if (recognitionInProgress && Recognition) {
-          Recognition.stop();
-          recognitionInProgress = false;
-          Recognition = null;
-        }
-        
+
+        disableMic();
+
         setCallState("thinking..");
         await playTTS(txt);
 
         setTimeout(() => {
-          if (callActive) handleCallClick();
+          if (callActiveRef.current) handleCallClick();
         }, 300);
       } catch (error) {
         console.error('Error in handleCall:', error);
@@ -798,6 +845,7 @@ async function playTTS(text, index) {
     let recognitionInProgress = false;
     
     const handleCallClick = () => {
+      if (!callActiveRef.current) return; 
       setCallState("listening..");
       if (typeof window !== 'undefined' && ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)) {
         const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -816,7 +864,6 @@ async function playTTS(text, index) {
         };
     
         Recognition.onend = () => {
-         
           recognitionInProgress = false;
           Recognition = null;
         };
@@ -828,67 +875,30 @@ async function playTTS(text, index) {
       }
     };
 
-    const startRecognition = () => {
-
-    }
-    
-    const handlePlay = (text) => {
-      return new Promise((resolve, reject) => {
-        if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-          const synth = window.speechSynthesis;
-    
-          const speech = new SpeechSynthesisUtterance(text);
-          let selectedVoice = null;
-          const genderNormalized = gender ? gender.toLowerCase() : '';
-    
-          if (genderNormalized === 'male') {
-            selectedVoice = synth.getVoices().find(voice => voice.name === 'Google UK English Male');
-          } else if (genderNormalized === 'female') {
-            selectedVoice = synth.getVoices().find(voice => voice.name === 'Google UK English Female');
-          }
-          
-    
-          if (!selectedVoice) {
-            selectedVoice = synth.getVoices().find(voice => voice.lang.startsWith('en'));
-          }
-    
-          if (selectedVoice) {
-            speech.voice = selectedVoice;
-          }
-    
-          speech.lang = 'hi-IN';
-          speech.onend = () => {
-           
-            resolve();  
-          };
-    
-          speech.onerror = (error) => {
-            console.error('Speech error:', error);
-            reject(error);  
-          };
-    
-          synth.cancel();
-          synth.speak(speech);
-        } else {
-          reject('Speech Synthesis not supported.');
-        }
-      });
-    };
+    useEffect(() => {
+      if (callActive) {
+        handleCallClick();
+      }
+    }, [callActive]);
 
     const disableMic = () => {
-      setCallActive(false);
-      stopAudio();
       if (Recognition && recognitionInProgress) {
-        Recognition.stop(); 
-        recognitionInProgress = false;
-        Recognition = null;
-        console.log("Requested microphone to stop...");
+        try {
+          Recognition.onend = null;
+          Recognition.onresult = null;
+          Recognition.onerror = null;
+          Recognition.stop();
+          recognitionInProgress = false;
+          Recognition = null;
+          console.log("Microphone stopped.");
+        } catch (e) {
+          console.error("Error stopping mic:", e);
+        }
       } else {
         console.log("No active microphone to disable.");
       }
     };
-    
-    
+        
     let recognition = null;
 
     const handleMicClick = () => {
@@ -1481,7 +1491,6 @@ async function playTTS(text, index) {
       onClick={() => {
         setBotbarOpen(false);
         setCallActive(true);
-        handleCallClick();
       }}
       className="h-10 w-10 flex items-center justify-center rounded-full bg-gradient-to-r from-indigo-600 to-purple-600 shadow hover:brightness-110 transition-all duration-300"
     >
@@ -1537,10 +1546,25 @@ async function playTTS(text, index) {
           Mute
         </Button>
 
+         <Button
+          className="bg-blue-500 text-white hover:bg-blue-600"
+          onClick={() => {
+            if (!recognitionInProgress) {
+              stopAudio();
+              handleCallClick(); 
+            }
+          }}
+        >
+          <Mic className="w-5 h-5 mr-2" />
+          Talk
+        </Button>
+
         <Button
           variant="destructive"
           className="bg-red-600 hover:bg-red-700 text-white"
           onClick={() => {
+            setCallActive(false);
+            stopAudio();
             disableMic();
           }}
         >
