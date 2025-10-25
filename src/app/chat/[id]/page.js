@@ -31,7 +31,6 @@ import {
 } from "@/components/ui/avatar"
 
 import { Trash2, Phone, MoreHorizontal, Share, ChevronsLeft, User2, LogOut, PlayIcon, ChevronsUpDown, Mic, Plus, Ellipsis, Eye, ChevronRight, RotateCcw, UserPen, UserPlus, Pencil, PauseIcon} from "lucide-react";
-import { resolve } from "styled-jsx/css";
 
 const App = () => {
 
@@ -82,6 +81,7 @@ const App = () => {
 
   const [PlayingIndex, setPlayingIndex] = useState(null);
   const audioRef = useRef(null);
+  const [Inrecognition, setRecognition] = useState(false);
 
   const callActiveRef = useRef(callActive);
   useEffect(() => {
@@ -772,6 +772,8 @@ const handleSetPersona = (name,desc) => {
           });
     };
 
+    let currentAudio = null;
+
     async function playTTS(text, index) {
       try {
 
@@ -792,6 +794,7 @@ const handleSetPersona = (name,desc) => {
         const url = URL.createObjectURL(blob);
         const audio = new Audio(url);
         audioRef.current = audio;
+        currentAudio = audio;
 
         setPlayingIndex(index);
 
@@ -799,10 +802,13 @@ const handleSetPersona = (name,desc) => {
           audio.onpause = () => {
             setPlayingIndex(null);
             audioRef.current = null;
+            currentAudio = null ;
             resolve();
           };
           audio.onended = () => {
             setPlayingIndex(null);
+            audioRef.current = null;
+            currentAudio = null ;
             resolve();
           };
 
@@ -818,6 +824,7 @@ const handleSetPersona = (name,desc) => {
 
     function stopAudio(){
       if (audioRef.current) {
+            currentAudio = null;
             audioRef.current.pause();
             audioRef.current.currentTime = 0;
             audioRef.current = null;
@@ -864,11 +871,13 @@ const handleSetPersona = (name,desc) => {
         };
     
         Recognition.onend = () => {
+          setRecognition(false);
           recognitionInProgress = false;
           Recognition = null;
         };
     
         Recognition.start();
+        setRecognition(true);
         recognitionInProgress = true;
       } else {
         alert('Your browser does not support Speech Recognition.');
@@ -880,6 +889,17 @@ const handleSetPersona = (name,desc) => {
         handleCallClick();
       }
     }, [callActive]);
+
+    useEffect(() => {
+      console.log("callState->",callState === "listening..");
+      console.log("recognitionInProgress->",!Inrecognition);
+      console.log("currentAudio->",!currentAudio);
+      console.log("callActive->",callActive);
+      if (callActive && !Inrecognition && !currentAudio && callState === "listening.." ) {
+        setCallState("muted..");
+        
+      }
+    }, [callActive,Inrecognition,currentAudio,callState]);
 
     const disableMic = () => {
       if (Recognition && recognitionInProgress) {
