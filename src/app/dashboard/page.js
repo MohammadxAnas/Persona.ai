@@ -297,6 +297,45 @@ export default function Home() {
     }
   };
 
+   const removeRecentBot = async (e,id,botId,type) => {
+    e.stopPropagation();
+    try {
+      const token = localStorage.getItem("token");
+      if (!token) throw new Error("No token found");
+  
+      const response = await fetch(`${ process.env.NEXT_PUBLIC_BASE_URL}/api/recentBots?userId=${id}&botId=${botId}&botType=${type}`, {
+        method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+      });
+  
+      const data = await response.json();
+     
+      if (response.status === 401) {
+        handleUnauthorized();
+        return;
+      }
+    
+      if (response.status === 404) {   
+        return;
+      }
+
+      if (response.ok) {
+        toast.success(data.message);
+        fetchRecentBots();
+      } else {
+        throw new Error(data.error || "Failed to delete recentbot");
+      }
+    } catch (err) {
+      toast.warning(data.message);
+      console.log("Error fetching bots:", err);
+    }
+  };
+  
+  
+
    useEffect(() => {
       fetchRecentBots();
   }, []);
@@ -895,30 +934,49 @@ export default function Home() {
     </div>
 
     {/* Recent Bots Section */}
-    <div>
+   <div>
       <h4 className="text-xs text-gray-400 uppercase tracking-wide mb-2">Recent Bots</h4>
       <ul className="space-y-3">
         {recentBots && recentBots.length > 0 ? (
           recentBots.map((recent) => {
             const botId = recent.aiCharacterId || recent.dftCharacterId;
+            const type = recent.aiCharacterId ? "USER" : "DEFAULT" ;
+
             const bot = characters.find((char) => char.id === botId);
             if (!bot) return null;
 
             return (
               <li
                 key={recent.id}
-                className="flex items-center gap-3 p-3 bg-white rounded-xl border border-gray-200 shadow-sm hover:shadow-md cursor-pointer transition-all"
-                onClick={() => router.push(`/chat/${bot.id}`)}
+                className="flex items-center justify-between gap-3 p-3 bg-white rounded-xl border border-gray-200 shadow-sm hover:shadow-md transition-all"
               >
-                <img
-                  src={bot.avatar || "/placeholder.png"}
-                  alt={bot.name}
-                  className="w-10 h-10 rounded-lg object-cover border border-gray-300"
-                />
-                <div className="flex flex-col overflow-hidden">
-                  <span className="text-sm font-medium text-gray-800 truncate max-w-[160px]">{bot.name}</span>
-                  <span className="text-xs text-gray-500 truncate max-w-[160px]">{bot.description}</span>
+                {/* Bot details */}
+                <div
+                  className="flex items-center gap-3 cursor-pointer flex-grow"
+                  onClick={() => router.push(`/chat/${bot.id}`)}
+                >
+                  <img
+                    src={bot.avatar || "/placeholder.png"}
+                    alt={bot.name}
+                    className="w-10 h-10 rounded-lg object-cover border border-gray-300"
+                  />
+                  <div className="flex flex-col overflow-hidden">
+                    <span className="text-sm font-medium text-gray-800 truncate max-w-[160px]">
+                      {bot.name}
+                    </span>
+                    <span className="text-xs text-gray-500 truncate max-w-[160px]">
+                      {bot.description}
+                    </span>
+                  </div>
                 </div>
+
+                <button
+                  onClick={(e) => removeRecentBot(e,recent.id,botId,type)}
+                  className="flex-shrink-0  rounded-md text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+                  title="Delete bot"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
               </li>
             );
           })
@@ -926,7 +984,6 @@ export default function Home() {
           <li className="text-sm text-gray-600">No recent bots</li>
         )}
       </ul>
-
     </div>
 
 
