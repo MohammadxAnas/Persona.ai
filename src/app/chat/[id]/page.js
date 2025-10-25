@@ -84,9 +84,17 @@ const App = () => {
   const [Inrecognition, setRecognition] = useState(false);
 
   const callActiveRef = useRef(callActive);
+
   useEffect(() => {
     callActiveRef.current = callActive;
   }, [callActive]);
+
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+    if(!token){
+        router.replace("/");
+    }
+  }, []);
 
   const recentBot = async () => {
   
