@@ -934,57 +934,59 @@ export default function Home() {
     </div>
 
     {/* Recent Bots Section */}
-   <div>
-      <h4 className="text-xs text-gray-400 uppercase tracking-wide mb-2">Recent Bots</h4>
-      <ul className="space-y-3">
-        {recentBots && recentBots.length > 0 ? (
-          recentBots.map((recent) => {
-            const botId = recent.aiCharacterId || recent.dftCharacterId;
-            const type = recent.aiCharacterId ? "USER" : "DEFAULT" ;
+  <div>
+  <h4 className="text-xs text-gray-400 uppercase tracking-wide mb-1">Recent Bots</h4>
+  <ul
+    className="space-y-3 max-h-81 overflow-y-auto pr-1 scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-transparent"
+  >
+    {recentBots && recentBots.length > 0 ? (
+      recentBots.map((recent) => {
+        const botId = recent.aiCharacterId || recent.dftCharacterId;
+        const type = recent.aiCharacterId ? "USER" : "DEFAULT";
+        const bot = characters.find((char) => char.id === botId);
+        if (!bot) return null;
 
-            const bot = characters.find((char) => char.id === botId);
-            if (!bot) return null;
+        return (
+          <li
+            key={recent.id}
+            className="flex items-center justify-between gap-3 p-3 bg-white rounded-xl border border-gray-200 shadow-sm hover:shadow-md transition-all"
+          >
+            {/* Bot details */}
+            <div
+              className="flex items-center gap-3 cursor-pointer flex-grow"
+              onClick={() => router.push(`/chat/${bot.id}`)}
+            >
+              <img
+                src={bot.avatar || "/placeholder.png"}
+                alt={bot.name}
+                className="w-10 h-10 rounded-lg object-cover border border-gray-300"
+              />
+              <div className="flex flex-col overflow-hidden">
+                <span className="text-sm font-medium text-gray-800 truncate max-w-[160px]">
+                  {bot.name}
+                </span>
+                <span className="text-xs text-gray-500 truncate max-w-[160px]">
+                  {bot.description}
+                </span>
+              </div>
+            </div>
 
-            return (
-              <li
-                key={recent.id}
-                className="flex items-center justify-between gap-3 p-3 bg-white rounded-xl border border-gray-200 shadow-sm hover:shadow-md transition-all"
-              >
-                {/* Bot details */}
-                <div
-                  className="flex items-center gap-3 cursor-pointer flex-grow"
-                  onClick={() => router.push(`/chat/${bot.id}`)}
-                >
-                  <img
-                    src={bot.avatar || "/placeholder.png"}
-                    alt={bot.name}
-                    className="w-10 h-10 rounded-lg object-cover border border-gray-300"
-                  />
-                  <div className="flex flex-col overflow-hidden">
-                    <span className="text-sm font-medium text-gray-800 truncate max-w-[160px]">
-                      {bot.name}
-                    </span>
-                    <span className="text-xs text-gray-500 truncate max-w-[160px]">
-                      {bot.description}
-                    </span>
-                  </div>
-                </div>
+            <button
+              onClick={(e) => removeRecentBot(e, recent.id, botId, type)}
+              className="flex-shrink-0 rounded-md text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+              title="Delete bot"
+            >
+              <Trash2 className="w-4 h-4" />
+            </button>
+          </li>
+        );
+      })
+    ) : (
+      <li className="text-sm text-gray-600">No recent bots</li>
+    )}
+  </ul>
+</div>
 
-                <button
-                  onClick={(e) => removeRecentBot(e,recent.id,botId,type)}
-                  className="flex-shrink-0  rounded-md text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors"
-                  title="Delete bot"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              </li>
-            );
-          })
-        ) : (
-          <li className="text-sm text-gray-600">No recent bots</li>
-        )}
-      </ul>
-    </div>
 
 
     <div className="flex-grow" />
